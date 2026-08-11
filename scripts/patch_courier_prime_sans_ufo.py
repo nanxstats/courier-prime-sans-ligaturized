@@ -30,8 +30,12 @@ def aligned(reference, candidate):
     for sequence in (candidate_points, list(reversed(candidate_points))):
         for offset in range(len(sequence)):
             rotated = sequence[offset:] + sequence[:offset]
+            # Reversing a UFO contour also moves segment types to the opposite
+            # on-curve points. Match the on/off-curve pattern here; the exact
+            # segment types would incorrectly reject an otherwise compatible
+            # contour with opposite winding.
             if any(
-                left.get("type") != right.get("type")
+                (left.get("type") is None) != (right.get("type") is None)
                 for left, right in zip(reference_points, rotated)
             ):
                 continue
@@ -56,7 +60,10 @@ def match_contours(reference, candidate):
 
     best = (math.inf, None)
     for indices in itertools.permutations(range(len(candidate)), len(reference)):
-        costs = [pairings[index, candidate_index][0] for index, candidate_index in enumerate(indices)]
+        costs = [
+            pairings[index, candidate_index][0]
+            for index, candidate_index in enumerate(indices)
+        ]
         if all(math.isfinite(cost) for cost in costs) and sum(costs) < best[0]:
             best = sum(costs), indices
     if best[1] is None:
@@ -93,6 +100,24 @@ def stem_width(ufo):
     if not values:
         raise ValueError("missing postscriptStemSnapV in %s" % ufo)
     return max(values)
+
+
+def contour_thickness(contour):
+    coordinates = [xy(point) for point in points(contour)]
+    center_x = sum(point[0] for point in coordinates) / len(coordinates)
+    center_y = sum(point[1] for point in coordinates) / len(coordinates)
+    xx = sum((point[0] - center_x) ** 2 for point in coordinates)
+    yy = sum((point[1] - center_y) ** 2 for point in coordinates)
+    xy_sum = sum(
+        (point[0] - center_x) * (point[1] - center_y) for point in coordinates
+    )
+    angle = 0.5 * math.atan2(2 * xy_sum, xx - yy)
+    normal_x, normal_y = -math.sin(angle), math.cos(angle)
+    distances = [
+        (x - center_x) * normal_x + (y - center_y) * normal_y
+        for x, y in coordinates
+    ]
+    return max(distances) - min(distances)
 
 
 def embolden_added_contour(contour, weight_delta):
@@ -156,6 +181,21 @@ def apply_bold_delta(bold_tree, regular_tree, design_tree, weight_delta):
             bold_outline.append(added)
 
 
+def validate_bold_asterisk(regular, bold):
+    _, regular_tree = read_glyph(regular, "asterisk")
+    _, bold_tree = read_glyph(bold, "asterisk")
+    regular_contours = list(
+        regular_tree.getroot().find("outline").findall("contour")
+    )
+    bold_contours = list(bold_tree.getroot().find("outline").findall("contour"))
+    matches = match_contours(bold_contours, regular_contours)
+    for bold_contour, (regular_index, _) in zip(bold_contours, matches):
+        if contour_thickness(bold_contour) <= contour_thickness(
+            regular_contours[regular_index]
+        ):
+            raise ValueError("bold asterisk stroke is not thicker than regular")
+
+
 def patch_style(regular, bold, design, weight_delta):
     for glyph_name in GLYPHS:
         regular_path, regular_tree = read_glyph(regular, glyph_name)
@@ -190,6 +230,8 @@ def main():
         code / "Courier Prime Code Italic.ufo",
         weight_delta,
     )
+    validate_bold_asterisk(regular, bold)
+    validate_bold_asterisk(italic, bold_italic)
 
     for ufo in (regular, italic, bold, bold_italic):
         for glyph_name in GLYPHS:
