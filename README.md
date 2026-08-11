@@ -20,7 +20,9 @@ retains the weight and italic construction of all four Sans variants.
 
 ## Screenshots
 
-![](documentation/screenshot-matrix.gif)
+<p align="center">
+<img src="documentation/screenshot-matrix.gif" width="92%">
+</p>
 
 <!--
 clear; sleep 2; text='The Matrix has you...'; for ((i=1; i<=${#text}; i++)); do printf '%s' "$text[$i]"; sleep "0.$((RANDOM % 11 + 2))"; done; sleep 2
