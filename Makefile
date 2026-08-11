@@ -30,7 +30,7 @@ all: build
 build: deps $(FINAL_FONTS)
 
 deps:
-	@for tool in git python3 fontforge; do \
+	@for tool in git python3 fontforge ttx; do \
 		if ! command -v "$$tool" >/dev/null 2>&1; then \
 			echo "$$tool is required." >&2; \
 			exit 1; \
@@ -93,8 +93,9 @@ $(LIG_OUTPUT_DIR)/LigaCourierPrimeSans-%.otf: $(LIGATURIZER_DIR)/.built-courier-
 $(OUTPUT_DIR):
 	mkdir -p $@
 
-$(OUTPUT_DIR)/LigaCourierPrimeSans-%.otf: $(LIG_OUTPUT_DIR)/LigaCourierPrimeSans-%.otf | $(OUTPUT_DIR)
+$(OUTPUT_DIR)/LigaCourierPrimeSans-%.otf: $(LIG_OUTPUT_DIR)/LigaCourierPrimeSans-%.otf scripts/set_fixed_pitch.py | $(OUTPUT_DIR)
 	cp "$<" "$@"
+	python3 scripts/set_fixed_pitch.py "$@"
 
 cleanup:
 	rm -rf $(BUILD_DIR) $(LIG_SOURCE_DIR)
