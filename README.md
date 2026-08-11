@@ -20,8 +20,14 @@ retains the weight and italic construction of all four Sans variants.
 
 ## Install
 
-Install the generated fonts from `fonts/` using your operating system's font
-manager. The repository generates:
+Install with Homebrew:
+
+```bash
+brew install --cask nanxstats/tap/font-courier-prime-sans-ligaturized
+```
+
+Or install the generated fonts from `fonts/` using your OS font manager.
+The repository generates:
 
 - `LigaCourierPrimeSans-Regular.otf`
 - `LigaCourierPrimeSans-Italic.otf`
