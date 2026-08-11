@@ -59,7 +59,7 @@ Press `Cmd` + `Shift` + `,` to reload the configuration.
 ## Build
 
 Run `make` or `make build` in the repository root. The build requires `git`,
-Python 3, and FontForge.
+Python 3, FontForge, and FontTools (`ttx`).
 
 The Makefile will:
 
@@ -75,6 +75,9 @@ The Makefile will:
   Bold, and Bold Italic names, weights, and style-selection metadata.
 - Merge overlapping contours in `A`, `Q`, and `zero` so their intersections
   render solidly.
+- Normalize every encoded spacing glyph to the 1228-unit cell width so font
+  metadata and font discovery tools classify the output as monospaced, and set
+  the corresponding PANOSE and fixed-pitch metadata explicitly.
 - Stage the OTFs under `Ligaturizer/fonts/courier-prime-sans/` and rename the
   output family to `Liga Courier Prime Sans`.
 - Add Fira Code ligatures without copying its ordinary character glyphs, while
